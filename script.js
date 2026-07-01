@@ -145,10 +145,12 @@ const btnStart = document.getElementById("btn-start");
 const btnPause = document.getElementById("btn-pause");
 const btnReset = document.getElementById("btn-reset");
 const btnSaveSession = document.getElementById("btn-save-session");
+const modeButtons = document.querySelectorAll(".mode-btn");
 
+let timerMode = "countdown"; // "countdown" | "stopwatch"
 let timerState = "idle"; // idle | running | paused
-let totalSeconds = 45 * 60;
-let remainingSeconds = totalSeconds;
+let totalSeconds = 45 * 60; // only meaningful in countdown mode
+let elapsedSeconds = 0;
 let intervalId = null;
 
 function formatHMS(totalSecs) {
@@ -161,11 +163,32 @@ function formatHMS(totalSecs) {
 }
 
 function updateTimerDisplay() {
-  timerDisplay.textContent = formatHMS(remainingSeconds);
-  const elapsed = totalSeconds - remainingSeconds;
-  const fraction = totalSeconds > 0 ? elapsed / totalSeconds : 0;
+  let fraction;
+  if (timerMode === "countdown") {
+    const remaining = Math.max(0, totalSeconds - elapsedSeconds);
+    timerDisplay.textContent = formatHMS(remaining);
+    fraction = totalSeconds > 0 ? elapsedSeconds / totalSeconds : 0;
+  } else {
+    // Stopwatch: no fixed target, so the ring gently loops every minute
+    // to show time is passing rather than tracking toward a goal.
+    timerDisplay.textContent = formatHMS(elapsedSeconds);
+    fraction = (elapsedSeconds % 60) / 60;
+  }
   ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - fraction));
+  ringProgress.classList.toggle("stopwatch-mode", timerMode === "stopwatch");
 }
+
+function setMode(mode) {
+  if (timerState !== "idle") return; // don't allow switching mid-session
+  timerMode = mode;
+  modeButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === mode));
+  durationFieldGroup.style.display = mode === "countdown" ? "" : "none";
+  resetTimerState();
+}
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => setMode(btn.dataset.mode));
+});
 
 function populateSubjectSelect() {
   const previousValue = subjectSelect.value;
@@ -199,10 +222,11 @@ function setControlsForState() {
     : '<i class="fa-solid fa-play"></i> Start';
   btnPause.disabled = !running;
   btnReset.disabled = idle;
-  btnSaveSession.disabled = idle || totalSeconds - remainingSeconds <= 0;
+  btnSaveSession.disabled = idle || elapsedSeconds <= 0;
 
   subjectSelect.disabled = !idle;
   durationInput.disabled = !idle;
+  modeButtons.forEach((btn) => { btn.disabled = !idle; });
 }
 
 function startTimer() {
@@ -211,13 +235,15 @@ function startTimer() {
       showToast("Please choose a subject first.");
       return;
     }
-    const mins = parseFloat(durationInput.value);
-    if (!mins || mins <= 0) {
-      showToast("Please enter a valid duration.");
-      return;
+    if (timerMode === "countdown") {
+      const mins = parseFloat(durationInput.value);
+      if (!mins || mins <= 0) {
+        showToast("Please enter a valid duration.");
+        return;
+      }
+      totalSeconds = Math.round(mins * 60);
     }
-    totalSeconds = Math.round(mins * 60);
-    remainingSeconds = totalSeconds;
+    elapsedSeconds = 0;
   }
   timerState = "running";
   clearInterval(intervalId);
@@ -227,9 +253,9 @@ function startTimer() {
 }
 
 function tick() {
-  remainingSeconds -= 1;
-  if (remainingSeconds <= 0) {
-    remainingSeconds = 0;
+  elapsedSeconds += 1;
+  if (timerMode === "countdown" && elapsedSeconds >= totalSeconds) {
+    elapsedSeconds = totalSeconds;
     updateTimerDisplay();
     completeTimer();
     return;
@@ -260,19 +286,20 @@ function pauseTimer() {
 function resetTimerState() {
   clearInterval(intervalId);
   timerState = "idle";
-  const mins = parseFloat(durationInput.value) || 45;
-  totalSeconds = Math.round(mins * 60);
-  remainingSeconds = totalSeconds;
+  elapsedSeconds = 0;
+  if (timerMode === "countdown") {
+    const mins = parseFloat(durationInput.value) || 45;
+    totalSeconds = Math.round(mins * 60);
+  }
   updateTimerDisplay();
   setControlsForState();
 }
 
 async function handleSaveSession() {
-  const elapsed = totalSeconds - remainingSeconds;
-  if (elapsed <= 0) return;
+  if (elapsedSeconds <= 0) return;
 
   const doSave = () => {
-    const minutes = Math.max(1, Math.round(elapsed / 60));
+    const minutes = Math.max(1, Math.round(elapsedSeconds / 60));
     addSession(subjectSelect.value, minutes);
     showToast(`Session saved · ${minutes} min`);
     resetTimerState();
@@ -311,10 +338,10 @@ btnReset.addEventListener("click", async () => {
 });
 btnSaveSession.addEventListener("click", handleSaveSession);
 durationInput.addEventListener("input", () => {
-  if (timerState === "idle") {
+  if (timerState === "idle" && timerMode === "countdown") {
     const mins = parseFloat(durationInput.value) || 45;
     totalSeconds = Math.round(mins * 60);
-    remainingSeconds = totalSeconds;
+    elapsedSeconds = 0;
     updateTimerDisplay();
   }
 });

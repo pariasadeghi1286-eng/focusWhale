@@ -4,7 +4,7 @@
    Bump CACHE_NAME whenever app files change so old
    caches get cleared out.
 ===================================================== */
-const CACHE_NAME = "focus-whale-cache-v1";
+const CACHE_NAME = "focus-whale-cache-v2";
 
 const APP_SHELL = [
   "./",

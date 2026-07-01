@@ -222,6 +222,40 @@ ul { list-style: none; margin: 0; padding: 0; }
   box-shadow: var(--shadow-card);
 }
 
+.mode-toggle {
+  display: flex;
+  gap: 6px;
+  background: var(--color-surface-soft);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 18px;
+}
+
+.mode-btn {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 10px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-btn.active {
+  background: var(--color-surface);
+  color: var(--color-ocean-deep);
+  box-shadow: var(--shadow-card);
+}
+
+.mode-btn:disabled { opacity: 0.5; cursor: default; }
+
 .timer-ring-wrap {
   position: relative;
   width: 240px;
@@ -245,6 +279,10 @@ ul { list-style: none; margin: 0; padding: 0; }
   stroke-dasharray: 678.6;
   stroke-dashoffset: 0;
   transition: stroke-dashoffset 0.3s linear;
+}
+
+.ring-progress.stopwatch-mode {
+  stroke: var(--color-ocean);
 }
 
 .timer-center {

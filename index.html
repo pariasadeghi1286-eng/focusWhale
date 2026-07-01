@@ -41,6 +41,15 @@
     <!-- ---------- TIMER PAGE ---------- -->
     <section id="page-timer" class="page active" aria-label="Timer">
       <div class="timer-card">
+        <div class="mode-toggle" role="tablist">
+          <button class="mode-btn active" data-mode="countdown" role="tab">
+            <i class="fa-solid fa-hourglass-half"></i> Countdown
+          </button>
+          <button class="mode-btn" data-mode="stopwatch" role="tab">
+            <i class="fa-solid fa-stopwatch"></i> Stopwatch
+          </button>
+        </div>
+
         <div class="timer-ring-wrap">
           <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
             <circle class="ring-track" cx="120" cy="120" r="108"></circle>
