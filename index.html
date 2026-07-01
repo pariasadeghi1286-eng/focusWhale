@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Focus Whale</title>
+<meta name="description" content="A calm, minimal daily study timer." />
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#3D6F9C" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Focus Whale" />
+
+<!-- Styles -->
+<link rel="stylesheet" href="style.css" />
+
+<!-- Font Awesome (icons) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+<!-- Chart.js (charts) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" integrity="sha512-fD9pKS4EAJZaAWZTS7C7Qcpm4NBNS9GdCV5jyfrM2Mz5aXbLoP1eD6mFmUb+7RM/1SdM6q7T3RKq6nY2MQmyfg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <span class="whale-emoji" aria-hidden="true">🐋</span>
+      <h1 class="app-title">Focus Whale</h1>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN CONTENT ===================== -->
+  <main class="app-main">
+
+    <!-- ---------- TIMER PAGE ---------- -->
+    <section id="page-timer" class="page active" aria-label="Timer">
+      <div class="timer-card">
+        <div class="timer-ring-wrap">
+          <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="ring-track" cx="120" cy="120" r="108"></circle>
+            <circle id="ring-progress" class="ring-progress" cx="120" cy="120" r="108"></circle>
+          </svg>
+          <div class="timer-center">
+            <span id="timer-display" class="timer-display">00:45:00</span>
+            <span id="timer-subject-label" class="timer-subject-label">Pick a subject</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="subject-select" class="field-label">Subject</label>
+          <select id="subject-select" class="select-input">
+            <option value="">— Select a subject —</option>
+          </select>
+        </div>
+
+        <div class="field-group" id="duration-field-group">
+          <label for="duration-input" class="field-label">Duration (minutes)</label>
+          <input type="number" id="duration-input" class="text-input" min="1" max="600" value="45" />
+        </div>
+
+        <div class="timer-buttons">
+          <button id="btn-start" class="btn btn-primary">
+            <i class="fa-solid fa-play"></i> Start
+          </button>
+          <button id="btn-pause" class="btn btn-secondary" disabled>
+            <i class="fa-solid fa-pause"></i> Pause
+          </button>
+          <button id="btn-reset" class="btn btn-ghost">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+        <button id="btn-save-session" class="btn btn-save" disabled>
+          <i class="fa-solid fa-check"></i> Save Session
+        </button>
+      </div>
+    </section>
+
+    <!-- ---------- STATS PAGE ---------- -->
+    <section id="page-stats" class="page" aria-label="Stats">
+      <div class="stats-tabs" role="tablist">
+        <button class="stats-tab active" data-range="daily" role="tab">Daily</button>
+        <button class="stats-tab" data-range="weekly" role="tab">Weekly</button>
+        <button class="stats-tab" data-range="monthly" role="tab">Monthly</button>
+      </div>
+
+      <div class="stats-summary-card">
+        <span class="stats-total-label" id="stats-total-label">Today</span>
+        <span class="stats-total-value" id="stats-total-value">0h 0m</span>
+      </div>
+
+      <div class="stats-mini-grid">
+        <div class="mini-stat">
+          <i class="fa-solid fa-crown"></i>
+          <span class="mini-stat-label">Top subject</span>
+          <span class="mini-stat-value" id="stat-top-subject">—</span>
+        </div>
+        <div class="mini-stat">
+          <i class="fa-solid fa-chart-line"></i>
+          <span class="mini-stat-label">Daily average</span>
+          <span class="mini-stat-value" id="stat-daily-avg">—</span>
+        </div>
+        <div class="mini-stat">
+          <i class="fa-solid fa-trophy"></i>
+          <span class="mini-stat-label">Best day</span>
+          <span class="mini-stat-value" id="stat-best-day">—</span>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h3 class="chart-title">Time by subject</h3>
+        <div class="chart-wrap chart-wrap-pie">
+          <canvas id="pie-chart"></canvas>
+        </div>
+        <p class="empty-hint" id="pie-empty-hint">No sessions in this range yet.</p>
+      </div>
+
+      <div class="chart-card" id="bar-chart-card" style="display:none;">
+        <h3 class="chart-title" id="bar-chart-title">Study time per day</h3>
+        <div class="chart-wrap chart-wrap-bar" id="bar-chart-scroll">
+          <canvas id="bar-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- TODO PAGE ---------- -->
+    <section id="page-todo" class="page" aria-label="To-do list">
+      <div class="add-row">
+        <input type="text" id="todo-input" class="text-input" placeholder="What do you need to do?" maxlength="120" />
+        <button id="btn-add-todo" class="btn btn-primary btn-icon-only" aria-label="Add task">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+      <ul class="todo-list" id="todo-list"></ul>
+      <p class="empty-hint" id="todo-empty-hint">No tasks yet. Add your first one above.</p>
+    </section>
+
+    <!-- ---------- SUBJECTS PAGE ---------- -->
+    <section id="page-subjects" class="page" aria-label="Subjects">
+      <button id="btn-add-subject" class="btn btn-primary btn-full">
+        <i class="fa-solid fa-plus"></i> Add subject
+      </button>
+      <ul class="subject-list" id="subject-list"></ul>
+      <p class="empty-hint" id="subject-empty-hint">No subjects yet. Add one to start tracking.</p>
+    </section>
+
+    <!-- ---------- SETTINGS PAGE ---------- -->
+    <section id="page-settings" class="page" aria-label="Settings">
+      <div class="settings-card">
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-row-title">Notifications</span>
+            <span class="settings-row-desc">Show a message when a timer finishes</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-notifications" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <button id="btn-export-data" class="btn btn-secondary btn-full">
+          <i class="fa-solid fa-file-export"></i> Export Data (backup)
+        </button>
+        <p class="settings-hint">Saves all your sessions, subjects, and tasks to a .json file you can keep or move to another device.</p>
+
+        <button id="btn-import-data" class="btn btn-secondary btn-full" style="margin-top:10px;">
+          <i class="fa-solid fa-file-import"></i> Import Data (restore)
+        </button>
+        <input type="file" id="import-file-input" accept="application/json" style="display:none;" />
+        <p class="settings-hint">Restores data from a previously exported .json file. This replaces your current data.</p>
+      </div>
+
+      <div class="settings-card">
+        <button id="btn-factory-reset" class="btn btn-danger btn-full">
+          <i class="fa-solid fa-trash-can"></i> Reset to Factory
+        </button>
+        <p class="settings-hint">Permanently deletes all sessions, subjects, and tasks.</p>
+      </div>
+
+      <div class="settings-footer">
+        <span class="whale-emoji-small" aria-hidden="true">🐳</span>
+        <span>Focus Whale &mdash; v1.0.0</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== BOTTOM NAVIGATION ===================== -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-item active" data-page="timer">
+      <i class="fa-solid fa-stopwatch"></i>
+      <span>Timer</span>
+    </button>
+    <button class="nav-item" data-page="stats">
+      <i class="fa-solid fa-chart-pie"></i>
+      <span>Stats</span>
+    </button>
+    <button class="nav-item" data-page="todo">
+      <i class="fa-solid fa-list-check"></i>
+      <span>To-Do</span>
+    </button>
+    <button class="nav-item" data-page="subjects">
+      <i class="fa-solid fa-book"></i>
+      <span>Subjects</span>
+    </button>
+    <button class="nav-item" data-page="settings">
+      <i class="fa-solid fa-gear"></i>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- ===================== MODALS / TOASTS ===================== -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <p id="modal-message" class="modal-message"></p>
+    <div id="modal-body-extra" class="modal-body-extra"></div>
+    <div class="modal-buttons" id="modal-buttons"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
