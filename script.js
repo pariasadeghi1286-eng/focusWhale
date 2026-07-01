@@ -358,6 +358,8 @@ const statBestDay = document.getElementById("stat-best-day");
 const barChartCard = document.getElementById("bar-chart-card");
 const barChartTitle = document.getElementById("bar-chart-title");
 const pieEmptyHint = document.getElementById("pie-empty-hint");
+const sessionHistoryList = document.getElementById("session-history-list");
+const sessionHistoryEmptyHint = document.getElementById("session-history-empty-hint");
 
 let currentRange = "daily";
 let pieChartInstance = null;
@@ -453,6 +455,7 @@ function renderStats() {
   statBestDay.textContent = bestDayMinutes > 0 ? minutesToLabel(bestDayMinutes) : "—";
 
   renderPieChart(bySubject);
+  renderSessionHistory(rangeSessions);
 
   if (currentRange === "daily") {
     barChartCard.style.display = "none";
@@ -506,6 +509,71 @@ function renderPieChart(bySubject) {
     },
   });
 }
+
+function formatSessionDateTime(ts) {
+  const d = new Date(ts);
+  const today = startOfDay(Date.now());
+  const dayStart = startOfDay(ts);
+  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  if (dayStart === today) return `Today · ${time}`;
+  const yesterday = today - 86400000;
+  if (dayStart === yesterday) return `Yesterday · ${time}`;
+  const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${dateStr} · ${time}`;
+}
+
+function renderSessionHistory(rangeSessions) {
+  const sorted = [...rangeSessions].sort((a, b) => b.date - a.date);
+  sessionHistoryList.innerHTML = "";
+  sessionHistoryEmptyHint.classList.toggle("visible", sorted.length === 0);
+
+  sorted.forEach((session) => {
+    const subj = subjects.find((s) => s.id === session.subject);
+
+    const li = document.createElement("li");
+    li.className = "session-history-item";
+
+    const dot = document.createElement("span");
+    dot.className = "session-history-dot";
+    dot.style.background = subj ? subj.color : "#B0C4D4";
+
+    const info = document.createElement("div");
+    info.className = "session-history-info";
+    const subjName = document.createElement("span");
+    subjName.className = "session-history-subject";
+    subjName.textContent = subj ? subj.name : "Unknown subject";
+    const meta = document.createElement("span");
+    meta.className = "session-history-meta";
+    meta.textContent = formatSessionDateTime(session.date);
+    info.append(subjName, meta);
+
+    const duration = document.createElement("span");
+    duration.className = "session-history-duration";
+    duration.textContent = minutesToLabel(session.duration);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "session-history-delete";
+    delBtn.setAttribute("aria-label", "Delete session");
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.onclick = () => deleteSession(session.id);
+
+    li.append(dot, info, duration, delBtn);
+    sessionHistoryList.appendChild(li);
+  });
+}
+
+async function deleteSession(sessionId) {
+  const confirmed = await showConfirm("Delete this session? This cannot be undone.", {
+    confirmLabel: "Delete",
+    danger: true,
+  });
+  if (!confirmed) return;
+  sessions = sessions.filter((s) => s.id !== sessionId);
+  persistSessions();
+  renderStats();
+  showToast("Session deleted.");
+}
+
 
 function renderBarChart(days, byDay) {
   const isWeekly = currentRange === "weekly";
