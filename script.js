@@ -454,8 +454,18 @@ function renderStats() {
   const bestDayMinutes = Math.max(0, ...Object.values(byDay));
   statBestDay.textContent = bestDayMinutes > 0 ? minutesToLabel(bestDayMinutes) : "—";
 
-  renderPieChart(bySubject);
+  // Session history and totals must always render, even if Chart.js
+  // failed to load (e.g. a slow/restricted network) or a chart draw
+  // call throws — so we do this before touching the charts.
   renderSessionHistory(rangeSessions);
+
+  try {
+    renderPieChart(bySubject);
+  } catch (err) {
+    console.error("Pie chart failed to render:", err);
+    pieEmptyHint.textContent = "Charts couldn't load. Your data is safe — try refreshing.";
+    pieEmptyHint.classList.add("visible");
+  }
 
   if (currentRange === "daily") {
     barChartCard.style.display = "none";
@@ -463,11 +473,18 @@ function renderStats() {
     barChartCard.style.display = "";
     barChartTitle.textContent =
       currentRange === "weekly" ? "Study time per day (this week)" : "Study time per day (last 30 days)";
-    renderBarChart(days, byDay);
+    try {
+      renderBarChart(days, byDay);
+    } catch (err) {
+      console.error("Bar chart failed to render:", err);
+    }
   }
 }
 
 function renderPieChart(bySubject) {
+  if (typeof Chart === "undefined") {
+    throw new Error("Chart.js did not load");
+  }
   const labels = [];
   const data = [];
   const colors = [];
@@ -576,6 +593,9 @@ async function deleteSession(sessionId) {
 
 
 function renderBarChart(days, byDay) {
+  if (typeof Chart === "undefined") {
+    throw new Error("Chart.js did not load");
+  }
   const isWeekly = currentRange === "weekly";
   const labels = days.map((d) => {
     const date = new Date(d);
